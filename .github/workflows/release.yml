@@ -1,0 +1,121 @@
+name: Release
+
+# Changesets does the bookkeeping, in two steps.
+#
+# On every push to main that carries changesets (.changeset/*.md), `version` keeps one pull
+# request open, "Version Packages": it bumps the version in
+# packages/hono-client-router/package.json, writes packages/hono-client-router/CHANGELOG.md
+# from the changesets and deletes them.
+#
+# Merging that pull request is the release decision. The push it makes runs this workflow
+# again: no changeset is left, so `version` opens nothing and `publish` sends the version to
+# npm, unless npm already has it.
+#
+# The pull request is written with GITHUB_TOKEN, and a pull request opened with that token
+# starts no `pull_request` run, so Test and Lint would never report on it. A dispatched run
+# does start, so this workflow dispatches both on the branch of the pull request whenever
+# there are changesets to version. The check of a dispatched run is not counted on a pull
+# request, so each of the two workflows also writes its result as a commit status of the same
+# name (`report`), which is.
+#
+# `publish` authenticates to npm with the NPM_TOKEN secret of the `release` environment and
+# signs the package with npm provenance (id-token: write).
+
+on:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      # To dispatch Test and Lint on the "Version Packages" pull request.
+      actions: write
+      contents: write
+      pull-requests: write
+    outputs:
+      hasChangesets: ${{ steps.changesets.outputs.hasChangesets }}
+    steps:
+      # The action commits to the branch of the pull request and pushes it, which needs the
+      # token git was given at checkout.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true # zizmor: ignore[artipacked] changesets/action pushes the release branch with it
+
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+        with:
+          node-version: '24'
+          cache: true
+
+      - run: vp install --frozen-lockfile
+
+      # `version` of package.json: `changeset version`, then the formatter over what it wrote.
+      # Without `publish`, the action only opens or updates the pull request.
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
+        id: changesets
+        with:
+          version: vp run version
+          title: 'chore: version packages'
+          commit: 'chore: version packages'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: Run Test and Lint on the "Version Packages" pull request
+        if: steps.changesets.outputs.hasChangesets == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh workflow run test.yml --ref changeset-release/main
+          gh workflow run lint.yml --ref changeset-release/main
+
+  publish:
+    runs-on: ubuntu-latest
+    needs: version
+    # No changeset left on main: the version in package.json is the one to publish.
+    if: needs.version.outputs.hasChangesets == 'false'
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+        with:
+          node-version: '24'
+          cache: true
+
+      - run: vp install --frozen-lockfile
+
+      # `release` of package.json: builds the package, then `changeset publish`, which publishes
+      # a version npm does not have yet and does nothing otherwise. vp has no publish command,
+      # so pnpm is put on PATH for it.
+      - name: Publish to npm
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          corepack enable
+          echo "//registry.npmjs.org/:_authToken=\${NPM_TOKEN}" > "$HOME/.npmrc"
+          pnpm release
+
+      # `changeset publish` tags what it published (hono-client-router@x.y.z); the tags are
+      # pushed and each becomes a GitHub release with the notes GitHub generates.
+      - name: Push the tags and write the GitHub releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for tag in $(git tag --points-at HEAD); do
+            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$(git rev-parse HEAD)"
+            gh release create "$tag" --title "$tag" --generate-notes --verify-tag
+          done

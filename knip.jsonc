@@ -1,0 +1,25 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema-jsonc.json",
+  // Knip finds unused files, dependencies and exports (`pnpm knip`, also part of `pnpm check`).
+  // Everything below is something the import graph cannot see. An entry here needs its reason
+  // beside it; code that is simply unused is deleted instead.
+  "workspaces": {
+    ".": {},
+    "packages/hono-client-router": {
+      "entry": [
+        // `./client` of package.json `exports`: knip looks for `src/client.ts`, and the file is `.tsx`.
+        "src/client.tsx",
+        // Read by `import.meta.glob` in the tests, as the plugin reads them in an app.
+        "tests/fixtures/src/routes/**/*.{ts,tsx}",
+      ],
+    },
+    "examples/*": {
+      "entry": [
+        // Loaded by index.html.
+        "src/client.ts",
+        // Read by the plugin (`import.meta.glob`): every file of the directory is a route.
+        "src/routes/**/*.{ts,tsx}",
+      ],
+    },
+  },
+}

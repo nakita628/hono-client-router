@@ -1,0 +1,6 @@
+packages:
+  - packages/*
+  - examples/*
+allowBuilds:
+  # the install script of esbuild only checks its binary
+  esbuild: false

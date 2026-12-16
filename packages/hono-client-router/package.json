@@ -1,0 +1,90 @@
+{
+  "name": "hono-client-router",
+  "version": "0.0.0",
+  "description": "File-based routing for Hono SPAs (hono/jsx/dom), written like HonoX. Hash routing and type-safe links. Zero dependencies.",
+  "keywords": [
+    "hash",
+    "hono",
+    "honox",
+    "jsx",
+    "router",
+    "spa",
+    "typescript"
+  ],
+  "homepage": "https://github.com/nakita628/hono-client-router/tree/main/packages/hono-client-router#readme",
+  "bugs": "https://github.com/nakita628/hono-client-router/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nakita628/hono-client-router.git",
+    "directory": "packages/hono-client-router"
+  },
+  "funding": "https://github.com/sponsors/nakita628",
+  "files": [
+    "dist",
+    "src"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./factory": {
+      "types": "./dist/factory.d.ts",
+      "default": "./dist/factory.js"
+    },
+    "./client": {
+      "types": "./dist/client.d.ts",
+      "default": "./dist/client.js"
+    },
+    "./jsx-renderer": {
+      "types": "./dist/jsx-renderer.d.ts",
+      "default": "./dist/jsx-renderer.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@hono/effect-validator": "^1.2.0",
+    "@hono/valibot-validator": "^0.6.2",
+    "@hono/zod-validator": "^0.9.1",
+    "@types/node": "^24.0.0",
+    "effect": "^3.22.5",
+    "happy-dom": "^21.0.4",
+    "hono": "^4.13.17",
+    "typescript": "^7.0.2",
+    "valibot": "^1.5.0",
+    "vite": "^8.3.7",
+    "vitest": "^5.1.0",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "hono": ">=4.13.17",
+    "vite": ">=6.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
