@@ -73,6 +73,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
+      # To dispatch release-automerge.yml.
+      actions: write
       statuses: write
     steps:
       - name: Write the result as a commit status
@@ -84,3 +86,13 @@ jobs:
         run: |
           gh api "repos/$GH_REPO/statuses/$SHA" \
             -f state=success -f context=lint -f target_url="$RUN_URL"
+
+      # The completion of a run dispatched with GITHUB_TOKEN starts no `workflow_run` run, so
+      # the auto-merge is dispatched from here. It merges once both statuses are written.
+      - name: Ask for the merge of the "Version Packages" pull request
+        if: github.ref == 'refs/heads/changeset-release/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: gh workflow run release-automerge.yml --ref main -f sha="$SHA"
