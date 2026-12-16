@@ -1,0 +1,23 @@
+{
+  "name": "example-hash",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev --host --port 8788",
+    "build": "vp build",
+    "start": "vp preview --host --port 8788",
+    "typecheck": "tsc",
+    "check": "vp check",
+    "fix": "vp check --fix"
+  },
+  "dependencies": {
+    "@hono/valibot-validator": "^0.6.2",
+    "hono": "^4.13.17",
+    "hono-client-router": "workspace:*",
+    "valibot": "^1.5.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "catalog:"
+  }
+}

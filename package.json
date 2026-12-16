@@ -1,0 +1,27 @@
+{
+  "name": "hono-client-router-monorepo",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --if-present test",
+    "check": "vp fmt --check && pnpm -r check && pnpm knip && pnpm lint:actions",
+    "fix": "vp fmt && pnpm -r fix",
+    "knip": "knip --treat-config-hints-as-errors",
+    "lint:actions": "pnpm lint:actions:syntax && pnpm lint:actions:security",
+    "lint:actions:syntax": "sh -c 'if command -v actionlint >/dev/null; then actionlint; elif [ -n \"$LINT_ACTIONS_REQUIRED\" ]; then echo \"actionlint is not installed\"; exit 1; else echo \"actionlint is not installed (pipx install actionlint-py); the Lint workflow runs it\"; fi'",
+    "lint:actions:security": "sh -c 'if command -v zizmor >/dev/null; then zizmor .github/workflows; elif [ -n \"$LINT_ACTIONS_REQUIRED\" ]; then echo \"zizmor is not installed\"; exit 1; else echo \"zizmor is not installed (pipx install zizmor); the Lint workflow runs it\"; fi'",
+    "changeset": "changeset",
+    "version": "changeset version && vp fmt",
+    "release": "vp run --filter hono-client-router build && changeset publish"
+  },
+  "devDependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.2.0",
+    "knip": "^6.56.0",
+    "vite-plus": "catalog:"
+  },
+  "packageManager": "pnpm@11.7.0"
+}

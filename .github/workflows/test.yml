@@ -1,0 +1,80 @@
+name: Test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    # The files the "Version Packages" pull request changes, and nothing else it does.
+    paths-ignore:
+      - '.changeset/**'
+      - 'packages/hono-client-router/CHANGELOG.md'
+      - 'packages/hono-client-router/package.json'
+  # The "Version Packages" pull request is opened with GITHUB_TOKEN, and a pull request opened
+  # with that token starts no `pull_request` run. The release workflow dispatches this one on
+  # its branch instead.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run of the push before it, and so does a new
+# dispatch on a branch. Runs on main are never cancelled: each commit there keeps its own
+# result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
+
+jobs:
+  test:
+    name: test (hono ${{ matrix.hono }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # "locked" is the version in the lockfile. "latest" is whatever Hono released last: the
+        # router runs its routes as a Hono app, so it tells when a release changes what it relies on.
+        hono: [locked, latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
+        with:
+          node-version: '24'
+          cache: true
+
+      - run: vp install --frozen-lockfile
+
+      - name: Use the latest Hono
+        if: matrix.hono == 'latest'
+        run: vp update --recursive --latest hono
+
+      # The examples import the package from its dist, so it is built first; `build` then
+      # builds the examples too, which is the one check of `createClient` and the plugin together.
+      - run: vp run build
+
+      - run: vp run typecheck
+
+      - run: vp run test
+
+  # The check of a dispatched run stays on the commit and is not counted on a pull request,
+  # so a `test` the main ruleset requires would never be met on the "Version Packages" pull
+  # request (release.yml). A commit status is counted, so the result is written as one.
+  report:
+    needs: test
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Write the result as a commit status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$GH_REPO/statuses/$SHA" \
+            -f state=success -f context=test -f target_url="$RUN_URL"
