@@ -4,9 +4,9 @@ name: Release auto-merge
 # both passed on it, then starts the release.
 #
 # release.yml dispatches Test and Lint on the branch of the pull request
-# (changeset-release/main), and each writes its result as a commit status (`test`, `lint`).
-# This workflow runs when either of them completes there. The first to complete finds one
-# status only and leaves; the second finds both and merges.
+# (changeset-release/main). Each writes its result as a commit status (`test`, `lint`) and
+# then dispatches this workflow with the commit it ran on. The first to do so finds one
+# status only and this workflow leaves; the second finds both and it merges.
 #
 # The merge is made with GITHUB_TOKEN, and a push made with that token starts no run, so
 # Release is dispatched on main, where `publish` sends the new version to npm. For the same
@@ -15,19 +15,16 @@ name: Release auto-merge
 #
 # The branch is deleted by the repository setting "Automatically delete head branches".
 #
-# `workflow_run` runs the file as it is on main, with a token that can write. Nothing of the
-# branch is checked out or executed here, and only runs that release.yml dispatched in this
-# repository are followed (a fork cannot dispatch).
+# Nothing of the branch is checked out or executed here. Only main is followed: a run
+# dispatched on another branch does nothing.
 
 on:
-  workflow_run: # zizmor: ignore[dangerous-triggers] no code of the branch is checked out or run
-    workflows:
-      - Test
-      - Lint
-    types:
-      - completed
-    branches:
-      - changeset-release/main
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: The commit of changeset-release/main that Test or Lint passed on
+        required: true
+        type: string
 
 permissions: {}
 
@@ -37,11 +34,7 @@ concurrency:
 
 jobs:
   merge:
-    if: >-
-      github.event.workflow_run.event == 'workflow_dispatch' &&
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.head_branch == 'changeset-release/main' &&
-      github.event.workflow_run.head_repository.full_name == github.repository
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       # To dispatch Release on main.
@@ -54,7 +47,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          SHA: ${{ github.event.workflow_run.head_sha }}
+          SHA: ${{ inputs.sha }}
         run: |
           # The open pull request of the branch, written by changesets/action.
           pr=$(gh pr list --head changeset-release/main --base main --state open \
