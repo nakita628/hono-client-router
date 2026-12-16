@@ -6,7 +6,9 @@
     "dev": "vp dev --host --port 8788",
     "build": "vp build",
     "start": "vp preview --host --port 8788",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "check": "vp check",
+    "fix": "vp check --fix"
   },
   "dependencies": {
     "@hono/valibot-validator": "^0.6.2",

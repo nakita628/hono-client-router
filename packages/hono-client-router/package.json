@@ -59,7 +59,9 @@
     "build": "vp pack",
     "dev": "vp pack --watch",
     "typecheck": "tsc",
-    "test": "vp test run"
+    "test": "vp test run",
+    "check": "vp check",
+    "fix": "vp check --fix"
   },
   "devDependencies": {
     "@hono/effect-validator": "^1.2.0",

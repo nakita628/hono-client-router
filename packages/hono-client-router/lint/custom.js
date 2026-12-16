@@ -1,5 +1,5 @@
 // The lint rules of this repository (an oxlint JS plugin; a rule is written as an ESLint rule is).
-// What a glob in vite.config.ts cannot say — what the code itself must look like — is here.
+// What a glob in preset.ts cannot say — what the code itself must look like — is here.
 //
 // 1. What the package ships
 //   custom/no-undeclared-dependency  `src` imports only what a consumer has installed: a
@@ -16,7 +16,7 @@
 // Tests are exempt from the first group: they import what they test with.
 import { builtinModules } from 'node:module'
 
-import MANIFEST from '../packages/hono-client-router/package.json' with { type: 'json' }
+import MANIFEST from '../package.json' with { type: 'json' }
 
 const PACKAGE = MANIFEST.name
 const PACKAGE_SRC = /(^|\/)packages\/hono-client-router\/src\//u

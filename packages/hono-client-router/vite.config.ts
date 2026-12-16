@@ -2,7 +2,10 @@ import { fileURLToPath } from 'node:url'
 
 import { defineConfig } from 'vite-plus'
 
+import { lint } from './lint/preset.ts'
+
 export default defineConfig({
+  lint,
   pack: {
     // One entry per `exports` of package.json.
     entry: {
