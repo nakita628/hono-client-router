@@ -13,7 +13,8 @@ name: Release auto-merge
 # reason Test and Lint do not run on that commit of main: they have just passed on the
 # branch.
 #
-# The branch is deleted by the repository setting "Automatically delete head branches".
+# The repository setting "Automatically delete head branches" does not act on a merge made
+# with GITHUB_TOKEN, so the branch is deleted here.
 #
 # Nothing of the branch is checked out or executed here. Only main is followed: a run
 # dispatched on another branch does nothing.
@@ -73,5 +74,5 @@ jobs:
             exit 0
           fi
 
-          gh pr merge "$number" --squash --match-head-commit "$SHA"
+          gh pr merge "$number" --squash --delete-branch --match-head-commit "$SHA"
           gh workflow run release.yml --ref main
