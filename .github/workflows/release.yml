@@ -1,22 +1,24 @@
 name: Release
 
-# Changesets does the bookkeeping, in two steps.
+# Changesets does the bookkeeping, and nobody merges anything by hand: a changeset that
+# reaches main is the release decision.
 #
 # On every push to main that carries changesets (.changeset/*.md), `version` keeps one pull
-# request open, "Version Packages": it bumps the version in
+# request open, "chore: version packages": it bumps the version in
 # packages/hono-client-router/package.json, writes packages/hono-client-router/CHANGELOG.md
 # from the changesets and deletes them.
-#
-# Merging that pull request is the release decision. The push it makes runs this workflow
-# again: no changeset is left, so `version` opens nothing and `publish` sends the version to
-# npm, unless npm already has it.
 #
 # The pull request is written with GITHUB_TOKEN, and a pull request opened with that token
 # starts no `pull_request` run, so Test and Lint would never report on it. A dispatched run
 # does start, so this workflow dispatches both on the branch of the pull request whenever
-# there are changesets to version. The check of a dispatched run is not counted on a pull
-# request, so each of the two workflows also writes its result as a commit status of the same
-# name (`report`), which is.
+# there are changesets to version. Each of the two also writes its result as a commit status
+# of the same name (`report`).
+#
+# When both have passed, release-automerge.yml merges the pull request. That merge is made
+# with GITHUB_TOKEN too, so its push starts no run either, and release-automerge.yml
+# dispatches this workflow on main. No changeset is left then, so `version` opens nothing and
+# `publish` sends the version to npm, unless npm already has it. A pull request merged by
+# hand gets here through `push` and ends the same way.
 #
 # `publish` authenticates to npm with the NPM_TOKEN secret of the `release` environment and
 # signs the package with npm provenance (id-token: write).
@@ -25,6 +27,9 @@ on:
   push:
     branches:
       - main
+  # From release-automerge.yml, after it has merged the pull request. Only main is released:
+  # a run dispatched on another branch does nothing.
+  workflow_dispatch:
 
 permissions: {}
 
@@ -34,6 +39,7 @@ concurrency:
 
 jobs:
   version:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       # To dispatch Test and Lint on the "Version Packages" pull request.
@@ -41,7 +47,7 @@ jobs:
       contents: write
       pull-requests: write
     outputs:
-      hasChangesets: ${{ steps.changesets.outputs.hasChangesets }}
+      hasChangesets: ${{ steps.changesets.outputs.has-changesets }}
     steps:
       # The action commits to the branch of the pull request and pushes it, which needs the
       # token git was given at checkout.
@@ -61,14 +67,15 @@ jobs:
       - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         id: changesets
         with:
-          version: vp run version
-          title: 'chore: version packages'
-          commit: 'chore: version packages'
+          version-script: vp run version
+          pr-title: 'chore: version packages'
+          commit-message: 'chore: version packages'
         env:
+          # @changesets/changelog-github reads it to link the pull requests in the changelog.
           GITHUB_TOKEN: ${{ github.token }}
 
       - name: Run Test and Lint on the "Version Packages" pull request
-        if: steps.changesets.outputs.hasChangesets == 'true'
+        if: steps.changesets.outputs.has-changesets == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

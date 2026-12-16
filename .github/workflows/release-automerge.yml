@@ -1,0 +1,84 @@
+name: Release auto-merge
+
+# Merges the "chore: version packages" pull request of release.yml once Test and Lint have
+# both passed on it, then starts the release.
+#
+# release.yml dispatches Test and Lint on the branch of the pull request
+# (changeset-release/main), and each writes its result as a commit status (`test`, `lint`).
+# This workflow runs when either of them completes there. The first to complete finds one
+# status only and leaves; the second finds both and merges.
+#
+# The merge is made with GITHUB_TOKEN, and a push made with that token starts no run, so
+# Release is dispatched on main, where `publish` sends the new version to npm. For the same
+# reason Test and Lint do not run on that commit of main: they have just passed on the
+# branch.
+#
+# The branch is deleted by the repository setting "Automatically delete head branches".
+#
+# `workflow_run` runs the file as it is on main, with a token that can write. Nothing of the
+# branch is checked out or executed here, and only runs that release.yml dispatched in this
+# repository are followed (a fork cannot dispatch).
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] no code of the branch is checked out or run
+    workflows:
+      - Test
+      - Lint
+    types:
+      - completed
+    branches:
+      - changeset-release/main
+
+permissions: {}
+
+concurrency:
+  group: release-automerge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >-
+      github.event.workflow_run.event == 'workflow_dispatch' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'changeset-release/main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      # To dispatch Release on main.
+      actions: write
+      contents: write
+      pull-requests: write
+      statuses: read
+    steps:
+      - name: Merge the pull request and start the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # The open pull request of the branch, written by changesets/action.
+          pr=$(gh pr list --head changeset-release/main --base main --state open \
+            --json number,headRefOid,author \
+            --jq '.[] | select(.author.is_bot and .author.login == "app/github-actions")')
+          if [ -z "$pr" ]; then
+            echo "No open pull request to merge."
+            exit 0
+          fi
+
+          number=$(jq -r .number <<<"$pr")
+          head=$(jq -r .headRefOid <<<"$pr")
+          if [ "$head" != "$SHA" ]; then
+            echo "#$number is at $head, this run was for $SHA: the runs of the newer commit decide."
+            exit 0
+          fi
+
+          # The last status of each context on the commit.
+          passed=$(gh api "repos/$GH_REPO/commits/$SHA/status" \
+            --jq '[.statuses[] | select(.state == "success") | .context] | contains(["test", "lint"])')
+          if [ "$passed" != "true" ]; then
+            echo "Test and Lint have not both passed on $SHA yet."
+            exit 0
+          fi
+
+          gh pr merge "$number" --squash --match-head-commit "$SHA"
+          gh workflow run release.yml --ref main
