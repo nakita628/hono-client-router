@@ -83,11 +83,6 @@ export default createRoute(
 | `_middleware.ts`          | Runs before the routes of the directory |
 | `_404.tsx` / `_error.tsx` | The not found and error pages           |
 
-## Examples
-
-- [basic](https://github.com/nakita628/hono-client-router/tree/main/examples/basic) — the route in the path (`/posts/1`)
-- [hash](https://github.com/nakita628/hono-client-router/tree/main/examples/hash) — the route in the hash (`/#/posts/1`)
-
 ## License
 
 Distributed under the MIT License. See [LICENSE](https://github.com/nakita628/hono-client-router?tab=MIT-1-ov-file) for more information.
