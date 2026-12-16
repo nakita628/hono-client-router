@@ -1,6 +1,6 @@
 {
   "name": "hono-client-router",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "File-based routing for Hono SPAs (hono/jsx/dom), written like HonoX. Hash routing and type-safe links. Zero dependencies.",
   "keywords": [
     "hash",
