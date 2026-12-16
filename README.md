@@ -71,18 +71,6 @@ export default createRoute(
 
 `tsconfig.json` needs `"jsx": "react-jsx"` and `"jsxImportSource": "hono/jsx/dom"`, and must include `src`.
 
-## Routes
-
-| File in `src/routes`      | Route                                   |
-| ------------------------- | --------------------------------------- |
-| `index.tsx`               | `/`                                     |
-| `posts/[id].tsx`          | `/posts/:id`                            |
-| `files/[...path].tsx`     | `/files/:path{.+}`                      |
-| `(group)/dashboard.tsx`   | `/dashboard`                            |
-| `_renderer.tsx`           | The layout of the directory             |
-| `_middleware.ts`          | Runs before the routes of the directory |
-| `_404.tsx` / `_error.tsx` | The not found and error pages           |
-
 ## License
 
 Distributed under the MIT License. See [LICENSE](https://github.com/nakita628/hono-client-router?tab=MIT-1-ov-file) for more information.
