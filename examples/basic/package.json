@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host --port 8787",
-    "build": "vite build",
-    "start": "vite preview --host --port 8787",
+    "dev": "vp dev --host --port 8787",
+    "build": "vp build",
+    "start": "vp preview --host --port 8787",
     "typecheck": "tsc"
   },
   "dependencies": {
@@ -16,6 +16,6 @@
   },
   "devDependencies": {
     "typescript": "^7.0.2",
-    "vite": "^8.3.7"
+    "vite": "catalog:"
   }
 }

@@ -1,5 +1,5 @@
 import honoClientRouter from 'hono-client-router/vite'
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vite-plus'
 
 export default defineConfig({
   // Relative, so the build works as it is under https://<user>.github.io/<repo>/ on

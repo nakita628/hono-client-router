@@ -56,10 +56,10 @@
     "provenance": true
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "dev": "tsc -p tsconfig.build.json --watch",
+    "build": "vp pack",
+    "dev": "vp pack --watch",
     "typecheck": "tsc",
-    "test": "vitest run"
+    "test": "vp test run"
   },
   "devDependencies": {
     "@hono/effect-validator": "^1.2.0",
@@ -71,8 +71,7 @@
     "hono": "^4.13.17",
     "typescript": "^7.0.2",
     "valibot": "^1.5.0",
-    "vite": "^8.3.7",
-    "vitest": "^5.1.0",
+    "vite": "catalog:",
     "zod": "^4.6.7"
   },
   "peerDependencies": {
@@ -83,8 +82,5 @@
     "vite": {
       "optional": true
     }
-  },
-  "engines": {
-    "node": ">=20"
   }
 }

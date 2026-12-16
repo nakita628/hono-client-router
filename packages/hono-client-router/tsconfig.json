@@ -21,5 +21,5 @@
       "hono-client-router/*": ["./src/*.ts"]
     }
   },
-  "include": ["src", "tests", "vitest.config.ts"]
+  "include": ["src", "tests", "vite.config.ts"]
 }

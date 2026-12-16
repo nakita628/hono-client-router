@@ -7,7 +7,7 @@ import { zValidator } from '@hono/zod-validator'
 import { Schema } from 'effect'
 import { validator } from 'hono/validator'
 import * as v from 'valibot'
-import { describe, expectTypeOf, test } from 'vitest'
+import { describe, expectTypeOf, test } from 'vite-plus/test'
 import { z } from 'zod'
 
 import { createRoute } from '../src/factory.js'

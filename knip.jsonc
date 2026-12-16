@@ -7,8 +7,6 @@
     ".": {},
     "packages/hono-client-router": {
       "entry": [
-        // `./client` of package.json `exports`: knip looks for `src/client.ts`, and the file is `.tsx`.
-        "src/client.tsx",
         // Read by `import.meta.glob` in the tests, as the plugin reads them in an app.
         "tests/fixtures/src/routes/**/*.{ts,tsx}",
       ],
