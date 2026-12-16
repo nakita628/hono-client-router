@@ -14,6 +14,7 @@ import type { RouterHistory } from './history.js'
 import { createRouter } from './router.js'
 import type { Router } from './router.js'
 
+/** The options of `createClient()`. */
 export type ClientOptions = {
   /**
    * Keeps the route in the hash of the URL (`/#/posts/1`), so that the app
@@ -55,7 +56,7 @@ export function createClient(options: ClientOptions = {}): Router {
     root: routesRoot,
     history:
       options.history ??
-      (options.hash
+      (options.hash === true
         ? createHashHistory()
         : createBrowserHistory({ base: options.base ?? viteBase })),
   })

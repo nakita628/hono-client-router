@@ -1,5 +1,7 @@
+/** How the location changed: a new entry, the current entry replaced, or back and forward. */
 export type HistoryAction = 'PUSH' | 'REPLACE' | 'POP'
 
+/** Where the router reads and writes the location: the path, the hash, or memory. */
 export type RouterHistory = {
   /** The current location as the router sees it: `/path?search#hash`. */
   location: () => string
@@ -48,7 +50,7 @@ function createHistory(options: {
 
 /** `/app/` becomes `/app`; `/`, `./` and an empty string become no base at all. */
 function normalizeBase(base: string | undefined): string {
-  if (!base || !base.startsWith('/')) {
+  if (base === undefined || !base.startsWith('/')) {
     return ''
   }
   return base.replace(/\/+$/u, '')

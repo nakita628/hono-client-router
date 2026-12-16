@@ -196,7 +196,7 @@ describe('routes', () => {
     await router.navigate('/fail')
     await waitFor(() => expect(el.textContent).toBe('Internal Errornope'))
     await router.navigate('/loop')
-    expect(el.textContent).toBe('Internal ErrorToo many redirects')
+    expect(el.textContent).toBe('Internal Errorhono-client-router: too many redirects')
     await router.navigate('/empty')
     expect(el.textContent).toContain('has no default export')
   })
@@ -411,7 +411,11 @@ describe('Link and hooks', () => {
     const router = createRouter({
       routes: {
         '/src/routes/index.tsx': { default: () => <Home /> },
-        '/src/routes/about.tsx': { default: () => <h1>About{useLocation().hash}</h1> },
+        '/src/routes/about.tsx': {
+          default: function About() {
+            return <h1>About{useLocation().hash}</h1>
+          },
+        },
       },
       history,
     })

@@ -15,7 +15,7 @@ export default jsxRenderer(({ children, title }) => {
       </nav>
       <hr />
       <main>
-        {title && <h1>{title}</h1>}
+        {title !== undefined && <h1>{title}</h1>}
         {children}
       </main>
     </>

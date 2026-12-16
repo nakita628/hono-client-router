@@ -1,3 +1,4 @@
+/** A part of a route path between two slashes. */
 export type Segment =
   | { kind: 'static'; value: string }
   | { kind: 'param'; name: string }
@@ -18,7 +19,7 @@ const SPECIAL = new Map<string, SpecialFile>([
 export function dirToRoutePath(dir: string): string {
   const parts = dir
     .split('/')
-    .filter((part) => part && !/^\(.+\)$/u.test(part))
+    .filter((part) => part !== '' && !/^\(.+\)$/u.test(part))
     .map((part) => {
       const rest = /^\[\.{3}(.+)\]$/u.exec(part)
       if (rest) {
@@ -69,6 +70,7 @@ export function ancestors(dir: string): string[] {
   return result
 }
 
+/** The segments of a route path: `/posts/:id` is a static segment and a param. */
 export function compilePath(path: string): Segment[] {
   return path
     .split('/')
@@ -79,7 +81,7 @@ export function compilePath(path: string): Segment[] {
         return { kind: 'static', value: part }
       }
       // `{.+}` is the only pattern a file name gives: the catch-all of `[...path]`.
-      return pattern ? { kind: 'rest', name } : { kind: 'param', name }
+      return pattern === undefined ? { kind: 'param', name } : { kind: 'rest', name }
     })
 }
 
@@ -108,6 +110,7 @@ const decode = (value: string) => {
   }
 }
 
+/** The parts of a pathname between its slashes, without the empty ones. */
 export const splitPath = (pathname: string) => pathname.split('/').filter(Boolean)
 
 /**
@@ -126,7 +129,10 @@ export function matchSegments(
       return undefined
     }
     if (segment.kind === 'rest') {
-      params[segment.name] = parts.slice(i).map(decode).join('/')
+      params[segment.name] = parts
+        .slice(i)
+        .map((rest) => decode(rest))
+        .join('/')
       return params
     }
     if (segment.kind === 'static') {
@@ -151,7 +157,10 @@ export function buildPath(path: string, params: Record<string, string | number> 
       throw new Error(`hono-client-router: the param "${segment.name}" of "${path}" is missing`)
     }
     return segment.kind === 'rest'
-      ? String(value).split('/').map(encodeURIComponent).join('/')
+      ? String(value)
+          .split('/')
+          .map((part) => encodeURIComponent(part))
+          .join('/')
       : encodeURIComponent(String(value))
   })
   return `/${parts.join('/')}`
@@ -181,10 +190,12 @@ export type HrefOptions = {
 
 /** The location of navigation options: `/posts/1?page=2#top`. */
 export function buildHref(options: HrefOptions): string {
-  const hash = options.hash ? `#${options.hash.replace(/^#/u, '')}` : ''
+  const hash =
+    options.hash === undefined || options.hash === '' ? '' : `#${options.hash.replace(/^#/u, '')}`
   return `${buildPath(options.to, options.params)}${stringifySearch(options.search)}${hash}`
 }
 
+/** A location, whole (`href`) and in its three parts. */
 export type ParsedHref = {
   href: string
   pathname: string
@@ -192,6 +203,7 @@ export type ParsedHref = {
   hash: string
 }
 
+/** Splits a location into its pathname, search and hash, and drops a trailing slash. */
 export function parseHref(href: string): ParsedHref {
   const hashIndex = href.indexOf('#')
   const hash = hashIndex >= 0 ? href.slice(hashIndex) : ''

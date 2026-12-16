@@ -29,9 +29,7 @@ export function RouterProvider({ router }: { router: Router }) {
                   <h1>Internal Error</h1>
                   <pre>{error.message}</pre>
                 </div>
-              ) : (
-                <></>
-              )
+              ) : null
             }
             onError={(error) => {
               void router.renderFailed(error, view.id)
@@ -45,6 +43,7 @@ export function RouterProvider({ router }: { router: Router }) {
   )
 }
 
+/** The router of the app, for what the other hooks do not cover: `router.preload()`, `router.state`. */
 export function useRouter(): Router {
   const router = useContext(RouterContext)
   if (!router) {
@@ -80,6 +79,7 @@ export function useNavigate(): <const P extends RoutePath>(
 
 type AnchorProps = Omit<JSX.IntrinsicElements['a'], 'href' | 'children'>
 
+/** The props of `Link`: navigation options, the attributes of an anchor, and how it preloads. */
 export type LinkProps<P extends RoutePath = RoutePath> = NavigateOptions<P> &
   AnchorProps & {
     /**
@@ -187,7 +187,7 @@ export function Link(props: UntypedLinkProps) {
           event.altKey ||
           event.ctrlKey ||
           event.shiftKey ||
-          (target && target !== '_self') ||
+          (target !== null && target !== '' && target !== '_self') ||
           rest.download !== undefined
         ) {
           return

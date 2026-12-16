@@ -10,9 +10,25 @@ export default defineConfig({
     experimentalSortImports: {},
   },
   lint: {
-    ignorePatterns: ['**/dist/**', '**/routes.gen.d.ts'],
+    // lint/ holds the rules themselves: plain JS over an untyped AST, which the type-aware
+    // rules written for `src` do not fit. It is formatted, not linted.
+    ignorePatterns: ['**/dist/**', '**/routes.gen.d.ts', 'lint/**'],
     env: { browser: true, node: true, es2024: true },
-    plugins: ['typescript', 'unicorn', 'oxc', 'import', 'promise', 'jsdoc', 'vitest'],
+    // `react` and `jsx-a11y` read JSX, whichever library renders it: their rules about keys,
+    // hooks, buttons and anchors hold for `hono/jsx/dom` as they do for React.
+    plugins: [
+      'typescript',
+      'unicorn',
+      'oxc',
+      'import',
+      'promise',
+      'jsdoc',
+      'vitest',
+      'react',
+      'jsx-a11y',
+    ],
+    // The conventions of this repository that a glob cannot express; see lint/custom.js.
+    jsPlugins: ['./lint/custom.js'],
     options: {
       typeAware: true,
       typeCheck: true,
@@ -39,6 +55,7 @@ export default defineConfig({
         files: ['**/*.d.ts'],
         rules: {
           'typescript/consistent-type-definitions': 'off',
+          'typescript/prefer-function-type': 'off',
           'import/no-unassigned-import': 'off',
         },
       },
@@ -54,6 +71,92 @@ export default defineConfig({
       'typescript/consistent-return': 'off',
       // The type tests assert with `expectTypeOf`.
       'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectTypeOf'] }],
+      'custom/no-undeclared-dependency': 'error',
+      'custom/no-node-in-browser': 'error',
+      'custom/error-prefix': 'error',
+      'custom/require-doc': 'error',
+      'custom/route-default-export': 'error',
+      'custom/route-no-raw-anchor': 'error',
+      'custom/route-request-valid': 'error',
+
+      // Complexity. The limits fit the code as it is: past them, a function is split.
+      complexity: ['error', { max: 15 }],
+      'max-depth': ['error', { max: 3 }],
+      'max-nested-callbacks': ['error', { max: 3 }],
+
+      // A condition says what it tests: `null`, `undefined`, `''` and `0` are told apart by
+      // the person who writes it, not by truthiness.
+      'typescript/strict-boolean-expressions': 'error',
+      'typescript/no-unnecessary-condition': 'error',
+      'typescript/use-unknown-in-catch-callback-variable': 'error',
+      'typescript/prefer-promise-reject-errors': 'error',
+      'typescript/prefer-reduce-type-parameter': 'error',
+      'typescript/restrict-plus-operands': 'error',
+      'typescript/no-invalid-void-type': 'error',
+      'typescript/consistent-generic-constructors': 'error',
+      'typescript/prefer-function-type': 'error',
+      'unicorn/no-array-callback-reference': 'error',
+      'unicorn/prefer-type-error': 'error',
+      'unicorn/prefer-date-now': 'error',
+      'unicorn/prefer-regexp-test': 'error',
+      'unicorn/prefer-array-some': 'error',
+      'unicorn/prefer-array-flat': 'error',
+      'unicorn/require-array-join-separator': 'error',
+      'unicorn/no-array-method-this-argument': 'error',
+      'unicorn/text-encoding-identifier-case': 'error',
+      'unicorn/prefer-logical-operator-over-ternary': 'error',
+      'unicorn/no-unreadable-iife': 'error',
+      'unicorn/numeric-separators-style': 'error',
+      'unicorn/no-zero-fractions': 'error',
+      radix: 'error',
+      'no-self-compare': 'error',
+      'default-case-last': 'error',
+      'no-case-declarations': 'error',
+      'no-constructor-return': 'error',
+      'no-object-constructor': 'error',
+      'no-array-constructor': 'error',
+      'no-new-wrappers': 'error',
+      'no-new-func': 'error',
+      'no-script-url': 'error',
+      'no-alert': 'error',
+      'no-loop-func': 'error',
+      'no-useless-computed-key': 'error',
+      'symbol-description': 'error',
+      'promise/prefer-catch': 'error',
+
+      // JSX, as `hono/jsx/dom` renders it.
+      'react/rules-of-hooks': 'error',
+      // The JSX runtime is imported by the compiler (`jsxImportSource`).
+      'react/react-in-jsx-scope': 'off',
+      // Rules of the React Compiler. `hono/jsx/dom` has no compiler, and a ref that holds the
+      // latest props is how its effects and event handlers read them.
+      'react/refs': 'off',
+      'react/immutability': 'off',
+      // A render prop (`fallbackRender`) is a function that returns JSX, not a component.
+      'react/no-unstable-nested-components': ['error', { allowAsProps: true }],
+      'react/jsx-key': 'error',
+      'react/jsx-no-duplicate-props': 'error',
+      'react/no-array-index-key': 'error',
+      'react/button-has-type': 'error',
+      'react/jsx-no-target-blank': 'error',
+      'react/no-danger': 'error',
+      'react/self-closing-comp': 'error',
+      'react/jsx-boolean-value': 'error',
+      'react/jsx-curly-brace-presence': 'error',
+      'react/jsx-no-useless-fragment': 'error',
+      'react/jsx-fragments': 'error',
+      'jsx-a11y/anchor-is-valid': 'error',
+      'jsx-a11y/anchor-has-content': 'error',
+
+      // Tests.
+      'vitest/no-duplicate-hooks': 'error',
+      'vitest/prefer-hooks-on-top': 'error',
+      'vitest/no-test-return-statement': 'error',
+      'vitest/prefer-comparison-matcher': 'error',
+      'vitest/prefer-equality-matcher': 'error',
+      'vitest/max-nested-describe': ['error', { max: 2 }],
+      'vitest/consistent-test-it': ['error', { fn: 'test' }],
+
       eqeqeq: 'error',
       'no-var': 'error',
       'prefer-const': 'error',

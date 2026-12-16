@@ -5,6 +5,7 @@ import type { Plugin } from 'vite'
 
 import { parseRouteFile } from './path.js'
 
+/** The options of the Vite plugin. */
 export type HonoClientRouterOptions = {
   /** The directory of the route files. @default 'src/routes' */
   routesDir?: string

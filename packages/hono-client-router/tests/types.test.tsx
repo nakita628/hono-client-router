@@ -92,7 +92,7 @@ describe('types', () => {
   })
 
   test('hooks and helpers', () => {
-    const check = () => {
+    const Check = () => {
       const navigate = useNavigate()
       void navigate({ to: '/posts/:id', params: { id: 2 } })
       void navigate({ to: '/posts', search: { page: 1 }, replace: true })
@@ -105,7 +105,7 @@ describe('types', () => {
       // @ts-expect-error wrong param name
       href({ to: '/posts/:id', params: { slug: 2 } })
     }
-    expectTypeOf(check).toBeFunction()
+    expectTypeOf(Check).toBeFunction()
   })
 
   test('handlers are those of Hono', () => {

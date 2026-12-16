@@ -91,6 +91,7 @@ type Option<Name extends string, T> = [keyof T] extends [never]
     ? { [K in Name]?: T | undefined }
     : { [K in Name]: T }
 
+/** What `Link`, `useNavigate()` and `href()` take: a route, and the params and search it needs. */
 export type NavigateOptions<P extends RoutePath = RoutePath> = {
   /** The path of a route, as it is written in Hono: `/posts/:id`. */
   to: P

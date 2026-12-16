@@ -21,6 +21,7 @@ import {
 import type { HrefOptions, ParsedHref, Segment } from './path.js'
 import { Store } from './store.js'
 
+/** The options of `createRouter()`. */
 export type RouterOptions = {
   /**
    * The files of `src/routes`, by their path: modules, or functions that
@@ -32,6 +33,7 @@ export type RouterOptions = {
   history: RouterHistory
 }
 
+/** A location as the router sees it: without the base, and without the `#` of hash mode. */
 export type Location = ParsedHref
 
 /** A layout as the router holds it: the props are those of `c.render()`, whatever they are. */
@@ -48,6 +50,7 @@ type View = {
   isError: boolean
 }
 
+/** What the router shows and is doing; `useRouterState()` reads it. */
 export type RouterState = {
   /** `'loading'` from the start of a navigation until its page is on screen. */
   status: 'idle' | 'loading'
@@ -143,7 +146,7 @@ async function dispatch(handlers: Handler[], c: Context, next: Next): Promise<vo
     let called = false
     const res: unknown = await handler(c, () => {
       if (called) {
-        throw new Error('next() called multiple times')
+        throw new Error('hono-client-router: next() called multiple times')
       }
       called = true
       return run(index + 1)
@@ -154,6 +157,16 @@ async function dispatch(handlers: Handler[], c: Context, next: Next): Promise<vo
     }
   }
   await run(0)
+}
+
+/** Scrolls to the element a hash names, or to the top. */
+function scrollTo(hash: string): void {
+  const target = hash === '' ? null : document.getElementById(decodeURIComponent(hash.slice(1)))
+  if (target) {
+    target.scrollIntoView()
+  } else {
+    window.scrollTo(0, 0)
+  }
 }
 
 /** The body of a response, which is left unread for the error page. */
@@ -176,6 +189,7 @@ function DefaultError({ error }: { error?: Error }) {
   )
 }
 
+/** The router of an app: it follows the history and renders the route of the location. */
 export class Router {
   readonly history: RouterHistory
   readonly store: Store<RouterState>
@@ -285,7 +299,7 @@ export class Router {
   ): Promise<void> {
     const href = this.buildHref(to)
     // Going where we already are must not add an entry to the history.
-    if (options.replace || href === parseHref(this.history.location()).href) {
+    if (options.replace === true || href === parseHref(this.history.location()).href) {
       this.history.replace(href)
     } else {
       this.history.push(href)
@@ -462,6 +476,60 @@ export class Router {
     return app
   }
 
+  /**
+   * Sends the request of a navigation to the Hono app. The answer is a redirect, or the page
+   * that `visit.rendered` holds and the layout it is shown in.
+   */
+  private async answer(
+    request: Request,
+    visit: Visit,
+    pathname: string,
+  ): Promise<{ redirect: string | undefined; Layout: LayoutComponent }> {
+    try {
+      this.app ??= this.createApp()
+      const res = await this.app.fetch(request)
+      if (isRedirect(res)) {
+        return { redirect: res.headers.get('location') ?? undefined, Layout: Passthrough }
+      }
+      if (!res.headers.has(RENDERED) || !visit.rendered) {
+        throw new Error(`hono-client-router: ${pathname} did not answer with c.render()`)
+      }
+      return { redirect: undefined, Layout: await this.layout(visit.dir) }
+    } catch (error) {
+      // What Hono does not hand to `onError`: an `_error.tsx` or a
+      // `_renderer.tsx` that failed itself, or something thrown that is not an Error.
+      if (!request.signal.aborted) {
+        // oxlint-disable-next-line no-console -- as in `onError`
+        console.error(error)
+      }
+      // oxlint-disable-next-line no-param-reassign -- the visit is the record of the navigation: the page it ends on is written to it
+      visit.rendered = {
+        content: createElement(DefaultError, { error: toError(error) }),
+        props: {},
+      }
+      // oxlint-disable-next-line no-param-reassign -- as above
+      visit.isError = true
+      return { redirect: undefined, Layout: Passthrough }
+    }
+  }
+
+  /**
+   * Goes where a redirect points: another site is loaded by the browser, a route replaces the
+   * entry of the history. `'loop'` when the redirects do not end.
+   */
+  private follow(target: URL, origin: string): 'site' | 'route' | 'loop' {
+    if (target.origin !== origin) {
+      window.location.assign(target.href)
+      return 'site'
+    }
+    this.redirects += 1
+    if (this.redirects > 20) {
+      return 'loop'
+    }
+    this.history.replace(`${target.pathname}${target.search}${target.hash}`)
+    return 'route'
+  }
+
   private async load(action: HistoryAction, renderError?: Error): Promise<void> {
     this.navigation += 1
     const id = this.navigation
@@ -486,50 +554,25 @@ export class Router {
     const request = new Request(new URL(location.href, origin), { signal: controller.signal })
     this.visits.set(request, visit)
 
-    let redirect: string | undefined = undefined
-    let Layout = Passthrough
-    try {
-      this.app ??= this.createApp()
-      const res = await this.app.fetch(request)
-      if (isRedirect(res)) {
-        redirect = res.headers.get('location') ?? undefined
-      } else if (!res.headers.has(RENDERED) || !visit.rendered) {
-        throw new Error(`hono-client-router: ${location.pathname} did not answer with c.render()`)
-      } else {
-        Layout = await this.layout(visit.dir)
-      }
-    } catch (error) {
-      // What Hono does not hand to `onError`: an `_error.tsx` or a
-      // `_renderer.tsx` that failed itself, or something thrown that is not an Error.
-      if (!controller.signal.aborted) {
-        // oxlint-disable-next-line no-console -- as in `onError`
-        console.error(error)
-      }
-      visit.rendered = {
-        content: createElement(DefaultError, { error: toError(error) }),
-        props: {},
-      }
-      visit.isError = true
-    }
+    const { redirect, Layout } = await this.answer(request, visit, location.pathname)
     if (id !== this.navigation) {
       return
     }
 
     if (redirect !== undefined) {
-      const target = new URL(redirect, request.url)
-      if (target.origin !== origin) {
-        window.location.assign(target.href)
-        return
-      }
-      this.redirects += 1
-      if (this.redirects <= 20) {
-        this.history.replace(`${target.pathname}${target.search}${target.hash}`)
+      const followed = this.follow(new URL(redirect, request.url), origin)
+      if (followed === 'route') {
         // The history has started the navigation to the target: this one ends with it.
         await this.current
         return
       }
+      if (followed === 'site') {
+        return
+      }
       visit.rendered = {
-        content: createElement(DefaultError, { error: new Error('Too many redirects') }),
+        content: createElement(DefaultError, {
+          error: new Error('hono-client-router: too many redirects'),
+        }),
         props: {},
       }
       visit.isError = true
@@ -547,15 +590,9 @@ export class Router {
     )
 
     if (action !== 'POP' && typeof window !== 'undefined') {
-      // After the page is in the document: to the element of the hash, or to the top.
+      // After the page is in the document.
       setTimeout(() => {
-        const target =
-          location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)))
-        if (target) {
-          target.scrollIntoView?.()
-        } else {
-          window.scrollTo?.(0, 0)
-        }
+        scrollTo(location.hash)
       }, 0)
     }
   }
@@ -615,6 +652,7 @@ export class Router {
   }
 }
 
+/** Creates the router of an app from its route files. `createClient()` calls it for you. */
 export function createRouter(options: RouterOptions): Router {
   return new Router(options)
 }
