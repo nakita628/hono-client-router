@@ -90,7 +90,7 @@ jobs:
     if: needs.version.outputs.hasChangesets == 'false'
     environment: release
     permissions:
-      contents: write
+      contents: read
       id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -105,27 +105,13 @@ jobs:
       - run: vp install --frozen-lockfile
 
       # `release` of package.json: builds the package, then `changeset publish`, which publishes
-      # a version npm does not have yet and does nothing otherwise. vp has no publish command,
-      # so pnpm is put on PATH for it.
+      # a version npm does not have yet and does nothing otherwise. No git tag and no GitHub
+      # release are written: npm and CHANGELOG.md are the record. vp has no publish command, so
+      # pnpm is put on PATH for it.
       - name: Publish to npm
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          # `changeset publish` writes annotated tags, which git refuses without an identity.
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           corepack enable
           echo "//registry.npmjs.org/:_authToken=\${NPM_TOKEN}" > "$HOME/.npmrc"
           pnpm release
-
-      # `changeset publish` tags what it published (hono-client-router@x.y.z); the tags are
-      # pushed and each becomes a GitHub release with the notes GitHub generates.
-      - name: Push the tags and write the GitHub releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          for tag in $(git tag --points-at HEAD); do
-            gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$tag" -f sha="$(git rev-parse HEAD)"
-            gh release create "$tag" --title "$tag" --generate-notes --verify-tag
-          done
