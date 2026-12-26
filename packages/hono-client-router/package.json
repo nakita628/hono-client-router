@@ -67,7 +67,7 @@
     "@hono/effect-validator": "^1.2.0",
     "@hono/valibot-validator": "^0.6.2",
     "@hono/zod-validator": "^0.9.1",
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.0.0",
     "effect": "^3.22.5",
     "happy-dom": "^21.0.4",
     "hono": "^4.13.17",
