@@ -21,13 +21,13 @@ importers:
   .:
     devDependencies:
       '@changesets/changelog-github':
-        specifier: ^2.0.1
+        specifier: 2.0.1
         version: 2.0.1
       '@changesets/cli':
-        specifier: ^3.2.0
+        specifier: 3.2.0
         version: 3.2.0
       knip:
-        specifier: ^6.56.0
+        specifier: 6.58.0
         version: 6.58.0
       vite-plus:
         specifier: 'catalog:'
@@ -84,34 +84,34 @@ importers:
         version: '@voidzero-dev/vite-plus-core@8.4.4001(@types/node@24.19.5)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1)'
     devDependencies:
       '@hono/effect-validator':
-        specifier: ^1.2.0
+        specifier: 1.2.0
         version: 1.2.0(effect@3.22.6)(hono@4.13.28)
       '@hono/valibot-validator':
-        specifier: ^0.6.2
+        specifier: 0.6.3
         version: 0.6.3(hono@4.13.28)(valibot@1.6.0(typescript@7.1.2))
       '@hono/zod-validator':
-        specifier: ^0.9.1
+        specifier: 0.9.2
         version: 0.9.2(hono@4.13.28)(zod@4.6.7)
       '@types/node':
-        specifier: ^24.0.0
+        specifier: 24.19.5
         version: 24.19.5
       effect:
-        specifier: ^3.22.5
+        specifier: 3.22.6
         version: 3.22.6
       happy-dom:
-        specifier: ^21.0.4
+        specifier: 21.0.4
         version: 21.0.4
       hono:
-        specifier: ^4.13.17
+        specifier: 4.13.28
         version: 4.13.28
       typescript:
-        specifier: ^7.0.2
+        specifier: 7.1.2
         version: 7.1.2
       valibot:
-        specifier: ^1.5.0
+        specifier: 1.6.0
         version: 1.6.0(typescript@7.1.2)
       zod:
-        specifier: ^4.6.7
+        specifier: 4.6.7
         version: 4.6.7
 
 packages:
