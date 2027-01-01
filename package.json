@@ -18,9 +18,9 @@
     "release": "vp run --filter hono-client-router build && changeset publish"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "^2.0.1",
-    "@changesets/cli": "^3.2.0",
-    "knip": "^6.56.0",
+    "@changesets/changelog-github": "2.0.1",
+    "@changesets/cli": "3.2.0",
+    "knip": "6.58.0",
     "vite-plus": "catalog:"
   },
   "packageManager": "pnpm@11.29.1"
