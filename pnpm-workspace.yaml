@@ -5,7 +5,7 @@ allowBuilds:
   # the install script of esbuild only checks its binary
   esbuild: false
 catalog:
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
   vite-plus: 1.11.1
 overrides:
   vite@*: 'catalog:'
